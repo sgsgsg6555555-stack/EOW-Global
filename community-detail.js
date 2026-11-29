@@ -438,47 +438,72 @@ if (shell) {
       }
     );
 
+function openCommunityDialog({title,message="",initial="",input=false,confirmText="确定",danger=false}) {
+  return new Promise(resolve => {
+    const dialog=document.createElement("dialog");
+    dialog.style.cssText="width:min(92vw,560px);max-height:88vh;overflow:auto;box-sizing:border-box;border:1px solid #29456d;border-radius:18px;padding:22px;background:#0b1a31;color:#eef4ff;box-shadow:0 24px 80px #0009";
+    const heading=document.createElement("h2");heading.textContent=title;heading.style.cssText="margin:0 34px 12px 0;font-size:20px";
+    dialog.append(heading);
+    if(message){const p=document.createElement("p");p.textContent=message;p.style.cssText="color:#9db0cf;line-height:1.6";dialog.append(p);}
+    let field=null;
+    if(input){field=document.createElement("textarea");field.className="field";field.rows=6;field.maxLength=5000;field.value=initial;field.placeholder="编辑动态内容…";field.style.cssText="display:block;width:100%;min-height:150px;box-sizing:border-box;resize:vertical;margin:12px 0";dialog.append(field);}
+    const error=document.createElement("p");error.hidden=true;error.style.cssText="color:#ff8c9b;font-size:13px;margin:8px 0";dialog.append(error);
+    const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:flex-end;gap:10px;margin-top:16px";
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="btn secondary";cancel.textContent="取消";
+    const ok=document.createElement("button");ok.type="button";ok.className="btn"+(danger?" danger":"");ok.textContent=confirmText;
+    actions.append(cancel,ok);dialog.append(actions);document.body.append(dialog);
+    let settled=false;
+    const finish=value=>{if(settled)return;settled=true;dialog.close();dialog.remove();resolve(value);};
+    cancel.onclick=()=>finish(null);
+    dialog.addEventListener("cancel",e=>{e.preventDefault();finish(null);});
+    ok.onclick=()=>finish(input?field.value:true);
+    dialog.showModal();
+    if(field){field.focus();field.setSelectionRange(field.value.length,field.value.length);}
+  });
+}
+
 async function handlePostManagement(button, card) {
-  const action = button.dataset.action;
-  button.disabled = true;
+  const action=button.dataset.action;
+  button.disabled=true;
   try {
-    if (action === "edit-post") {
-      const contentEl = card.querySelector(".post-content");
-      const current = contentEl?.textContent || "";
-      const next = prompt("编辑动态内容：", current);
-      if (next === null) return;
-      const content = next.trim();
-      if (!content) throw new Error("动态内容不能为空；如需移除内容，请删除这条动态。");
-      const { error } = await supabase.from("posts").update({ content }).eq("id", card.dataset.post).eq("user_id", shell.user.id);
-      if (error) throw error;
-      if (contentEl) contentEl.textContent = content;
+    if(action==="edit-post") {
+      const contentEl=card.querySelector(".post-content");
+      const current=contentEl?.textContent||"";
+      const next=await openCommunityDialog({title:"编辑动态",initial:current,input:true,confirmText:"保存修改"});
+      if(next===null)return;
+      const content=next.trim();
+      if(!content)throw new Error("动态内容不能为空；如需移除内容，请删除这条动态。");
+      const {error}=await supabase.from("posts").update({content}).eq("id",card.dataset.post).eq("user_id",shell.user.id);
+      if(error)throw error;
+      if(contentEl)contentEl.textContent=content;
       else {
-        const el = document.createElement("div");
-        el.className = "post-content";
-        el.textContent = content;
+        const el=document.createElement("div");
+        el.className="post-content";
+        el.textContent=content;
         card.querySelector(".post-head").after(el);
       }
-    } else if (action === "delete-post") {
-      if (!confirm("确定删除这条动态吗？此操作无法撤销。")) return;
-      const { error } = await supabase.from("posts").delete().eq("id", card.dataset.post).eq("user_id", shell.user.id);
-      if (error) throw error;
+    } else if(action==="delete-post") {
+      const yes=await openCommunityDialog({title:"删除这条动态？",message:"删除后无法恢复，请确认是否继续。",confirmText:"确认删除",danger:true});
+      if(!yes)return;
+      const {error}=await supabase.from("posts").delete().eq("id",card.dataset.post).eq("user_id",shell.user.id);
+      if(error)throw error;
       card.remove();
-    } else if (action === "delete-comment") {
-      const comment = button.closest("[data-comment]");
-      if (!comment || !confirm("确定删除这条评论吗？")) return;
-      const { error } = await supabase.from("comments").delete().eq("id", comment.dataset.comment).eq("user_id", shell.user.id);
-      if (error) throw error;
+    } else if(action==="delete-comment") {
+      const comment=button.closest("[data-comment]");
+      if(!comment)return;
+      const yes=await openCommunityDialog({title:"删除这条评论？",message:"删除后无法恢复，请确认是否继续。",confirmText:"确认删除",danger:true});
+      if(!yes)return;
+      const {error}=await supabase.from("comments").delete().eq("id",comment.dataset.comment).eq("user_id",shell.user.id);
+      if(error)throw error;
       comment.remove();
-      const count = card.querySelector('[data-action="toggle-comments"] span');
-      if (count) {
-        const value = Math.max(0, Number(count.textContent || 0) - 1);
-        count.textContent = value || "";
-      }
+      const count=card.querySelector('[data-action="toggle-comments"] span');
+      if(count){const value=Math.max(0,Number(count.textContent||0)-1);count.textContent=value||"";}
     }
-  } catch (error) {
-    alert("操作失败：" + (error?.message || error));
+  } catch(error) {
+    console.error("Community post management failed",error);
+    await openCommunityDialog({title:"操作失败",message:error?.message||String(error),confirmText:"知道了"});
   } finally {
-    button.disabled = false;
+    button.disabled=false;
   }
 }
 
