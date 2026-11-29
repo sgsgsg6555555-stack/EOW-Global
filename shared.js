@@ -82,7 +82,7 @@ export function postCard(post, author, liked=false, comments=[], currentUserId=n
  const likes=Number(stats.likeCount??0),commentCount=Number(stats.commentCount??comments.length);
  const likeLabel=liked?(en?"Liked":"已赞"):(en?"Like":"点赞"),commentLabel=en?"Comment":"评论";
  return `<article class="post eow-post" data-post="${esc(post.id)}">
-  <div class="post-head">${avatarHTML(author)}<div class="meta"><strong>${esc(name)} ${verifiedBadgeHTML(author)}</strong><small><time datetime="${esc(post.created_at||"")}" title="${new Date(post.created_at||Date.now()).toLocaleString(en?"en-US":"zh-CN")}">${relativeTime(post.created_at)}</time></small></div></div>
+  <div class="post-head">${avatarHTML(author)}<div class="meta"><strong>${esc(name)} ${verifiedBadgeHTML(author)}</strong><small><time datetime="${esc(post.created_at||"")}" title="${new Date(post.created_at||Date.now()).toLocaleString(en?"en-US":"zh-CN")}">${relativeTime(post.created_at)}</time></small></div>${post.user_id===currentUserId?`<div class="post-owner-actions" aria-label="${en?"Manage your post":"管理我的动态"}"><button type="button" class="post-manage-btn" data-action="edit-post">${en?"Edit":"编辑"}</button><button type="button" class="post-manage-btn danger-text" data-action="delete-post">${en?"Delete":"删除"}</button></div>`:""}</div>
   ${post.content?`<div class="post-content">${esc(post.content)}</div>`:""}${media}
   <div class="eow-post-stats" aria-label="${en?"Post engagement":"动态互动数据"}">
    <span class="eow-stat-like">♥ <b data-like-count>${likes.toLocaleString(en?"en-US":"zh-CN")}</b> <span data-i18n="likes">${en?"Likes":"点赞"}</span></span>
