@@ -433,3 +433,14 @@ body:not(.eow-feed-page) .eow-post-actions .action:hover{background:#edf2fa}
 body:not(.eow-feed-page) .eow-post-actions .liked{color:#db386a;background:#fce8ef}
 body:not(.eow-feed-page) .eow-post-actions .saved{color:#2563eb;background:#e8f0ff}
 @media(max-width:480px){body:not(.eow-feed-page) .eow-post-actions{gap:4px}body:not(.eow-feed-page) .eow-post-actions .action{padding:8px 6px;font-size:12px}}
+
+/* Owner controls and in-app post editor */
+.eow-feed-page .post-owner-actions{display:flex;align-items:center;gap:7px;margin-left:auto;flex:0 0 auto}
+.eow-feed-page .post-manage-btn{padding:6px 10px;border:1px solid #29466f;border-radius:8px;background:#142644;color:#bcd0ef;font-size:12px;font-weight:650}
+.eow-feed-page .post-manage-btn:hover{background:#1b3761;color:#fff}
+.eow-feed-page .post-manage-btn.danger-text{color:#ff9aa9;border-color:#553047;background:#281b31}
+.eow-post-dialog{width:min(92vw,480px);border:1px solid #29466f;border-radius:16px;background:#0d1b35;color:#e8f0ff;padding:22px;box-shadow:0 24px 80px #0009}
+.eow-post-dialog::backdrop{background:#020817c9;backdrop-filter:blur(3px)}
+.eow-post-dialog h3{margin:0 0 10px;font-size:18px}.eow-post-dialog p{color:#a9bddb;line-height:1.6}.eow-post-dialog textarea.field{display:block;min-height:130px;margin:14px 0;background:#101f3a;border-color:#29466f;color:#e8f0ff}
+.eow-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}.eow-post-dialog .btn.danger{background:#9f3653;color:white}.eow-dialog-error{color:#ff9aa9!important;font-size:13px;margin:8px 0}
+@media(max-width:520px){.eow-feed-page .post-owner-actions{gap:4px}.eow-feed-page .post-manage-btn{padding:6px 7px;font-size:11px}.eow-feed-page .post-head{flex-wrap:wrap}}
