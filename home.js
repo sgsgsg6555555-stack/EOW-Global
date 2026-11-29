@@ -58,50 +58,54 @@ $("#postForm").addEventListener("submit",async e=>{e.preventDefault();const text
 const btn=$("#publishBtn");btn.disabled=true;btn.textContent=t("正在发布…","Publishing…");try{let mediaUrl=null,mediaType=null;if(file){const path=`${shell.user.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;const {error:upErr}=await supabase.storage.from("posts").upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;mediaUrl=supabase.storage.from("posts").getPublicUrl(path).data.publicUrl;mediaType=file.type.startsWith("video/")?"video":"image";}
 const {error}=await supabase.from("posts").insert({user_id:shell.user.id,content:text,media_url:mediaUrl,media_type:mediaType,created_at:new Date().toISOString()});if(error)throw error;await trackActivity("post_created");$("#postText").value="";$("#postMedia").value="";$("#mediaName").textContent=t("支持图片或视频，单个文件最大 30MB","Images or video · up to 30 MB per file");editedMedia=null;clearPostNotice();await loadFeed(true);
 }catch(err){postError(t("发布失败：","Could not publish: ")+err.message);}finally{btn.disabled=false;btn.textContent=t("发布动态","Publish");}});
-async function handlePostManagement(button, card) {
-  const action = button.dataset.action;
-  button.disabled = true;
-  try {
-    if (action === "edit-post") {
-      const contentEl = card.querySelector(".post-content");
-      const current = contentEl?.textContent || "";
-      const next = prompt(t("编辑动态内容：","Edit post: "), current);
-      if (next === null) return;
-      const content = next.trim();
-      if (!content) throw new Error(t("动态内容不能为空；如需移除内容，请删除这条动态。","Post content cannot be empty. Delete the post if you want to remove it."));
-      const { error } = await supabase.from("posts").update({ content }).eq("id", card.dataset.post).eq("user_id", shell.user.id);
-      if (error) throw error;
-      if (contentEl) contentEl.textContent = content;
-      else {
-        const el = document.createElement("div");
-        el.className = "post-content";
-        el.textContent = content;
-        card.querySelector(".post-head").after(el);
-      }
-    } else if (action === "delete-post") {
-      if (!confirm(t("确定删除这条动态吗？此操作无法撤销。","Delete this post? This cannot be undone."))) return;
-      const { error } = await supabase.from("posts").delete().eq("id", card.dataset.post).eq("user_id", shell.user.id);
-      if (error) throw error;
-      card.remove();
-    } else if (action === "delete-comment") {
-      const comment = button.closest("[data-comment]");
-      if (!comment || !confirm(t("确定删除这条评论吗？","Delete this comment?"))) return;
-      const { error } = await supabase.from("comments").delete().eq("id", comment.dataset.comment).eq("user_id", shell.user.id);
-      if (error) throw error;
-      comment.remove();
-      const count = card.querySelector("[data-comment-count]");
-      if (count) {
-        const value = Math.max(0, (parseInt((count.textContent||"0").replace(/[^0-9-]/g,""),10)||0) - 1);
-        count.textContent = value || "";
-      }
-    }
-  } catch (error) {
-    alert(t("操作失败：","Action failed: ") + (error?.message || error));
-  } finally {
-    button.disabled = false;
-  }
+function openPostDialog({title,message,initial="",confirmText,danger=false,input=false}) {
+ return new Promise(resolve=>{
+  const d=document.createElement("dialog");d.className="eow-post-dialog";
+  const h=document.createElement("h3");h.textContent=title;d.append(h);
+  if(message){const p=document.createElement("p");p.textContent=message;d.append(p);}
+  let field=null;if(input){field=document.createElement("textarea");field.className="field";field.rows=5;field.maxLength=5000;field.value=initial;field.placeholder=t("编辑动态内容…","Edit your post…");d.append(field);}
+  const error=document.createElement("p");error.className="eow-dialog-error";error.hidden=true;d.append(error);
+  const actions=document.createElement("div");actions.className="eow-dialog-actions";
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="btn secondary";cancel.textContent=t("取消","Cancel");
+  const ok=document.createElement("button");ok.type="button";ok.className="btn"+(danger?" danger":"");ok.textContent=confirmText||t("确定","Confirm");
+  actions.append(cancel,ok);d.append(actions);document.body.append(d);
+  let settled=false;const finish=v=>{if(settled)return;settled=true;d.close();d.remove();resolve(v);};
+  cancel.onclick=()=>finish(null);d.addEventListener("cancel",e=>{e.preventDefault();finish(null);});
+  ok.onclick=()=>finish(input?field.value:true);d.showModal();if(field){field.focus();field.setSelectionRange(field.value.length,field.value.length);}
+ });
 }
-
+async function handlePostManagement(button, card) {
+ const action=button.dataset.action;button.disabled=true;
+ try {
+  if(action==="edit-post"){
+   const contentEl=card.querySelector(".post-content"),current=contentEl?.textContent||"";
+   const next=await openPostDialog({title:t("编辑动态","Edit post"),initial:current,input:true,confirmText:t("保存修改","Save changes")});
+   if(next===null)return;
+   const content=next.trim();
+   if(!content&&!card.querySelector(".post-media"))throw new Error(t("动态内容不能为空。","Post content cannot be empty."));
+   const {error}=await supabase.from("posts").update({content}).eq("id",card.dataset.post).eq("user_id",shell.user.id);
+   if(error)throw error;
+   if(contentEl){if(content)contentEl.textContent=content;else contentEl.remove();}
+   else if(content){const el=document.createElement("div");el.className="post-content";el.textContent=content;const media=card.querySelector(".post-media");(media||card.querySelector(".eow-post-stats")).before(el);}
+  } else if(action==="delete-post"){
+   const yes=await openPostDialog({title:t("删除这条动态？","Delete this post?"),message:t("删除后无法恢复。","This action cannot be undone."),confirmText:t("确认删除","Delete"),danger:true});
+   if(!yes)return;
+   const {error}=await supabase.from("posts").delete().eq("id",card.dataset.post).eq("user_id",shell.user.id);
+   if(error)throw error;card.remove();
+  } else if(action==="delete-comment"){
+   const comment=button.closest("[data-comment]");if(!comment)return;
+   const yes=await openPostDialog({title:t("删除这条评论？","Delete this comment?"),message:t("删除后无法恢复。","This action cannot be undone."),confirmText:t("确认删除","Delete"),danger:true});
+   if(!yes)return;
+   const {error}=await supabase.from("comments").delete().eq("id",comment.dataset.comment).eq("user_id",shell.user.id);
+   if(error)throw error;comment.remove();
+   const count=card.querySelector("[data-comment-count]");if(count)count.textContent=String(Math.max(0,(parseInt((count.textContent||"0").replace(/[^0-9-]/g,""),10)||0)-1));
+  }
+ }catch(error){
+  console.error("Post management failed:",error);
+  const d=document.querySelector(".eow-post-dialog");if(d){const msg=d.querySelector(".eow-dialog-error");if(msg){msg.textContent=t("操作失败：","Action failed: ")+(error?.message||error);msg.hidden=false;}}
+  else {const n=document.createElement("div");n.className="notice error";n.textContent=t("操作失败：","Action failed: ")+(error?.message||error);card.prepend(n);setTimeout(()=>n.remove(),4000);}
+ }finally{button.disabled=false;}
+}
 $("#feed").addEventListener("click",async e=>{const btn=e.target.closest("button[data-action]");if(!btn)return;const card=btn.closest("[data-post]");const postId=card.dataset.post;
 if (["edit-post","delete-post","delete-comment"].includes(btn.dataset.action)) {
   await handlePostManagement(btn, card);
