@@ -107,7 +107,25 @@ async function loadGrowthAnalytics(){
  sources.innerHTML=Object.entries(sourceCounts).sort((a,b)=>b[1]-a[1]).map(([name,count])=>'<tr><td>'+safe(name)+'</td><td>'+count+'</td></tr>').join("")||'<tr><td colspan="2">暂无来源数据；本功能上线后产生的注册会开始记录来源。</td></tr>';
  box.classList.remove("admin-error");box.textContent="数据已更新 · "+new Date().toLocaleString()+" · 注册来源和活跃记录从功能上线后开始累计。";
 }
-const loaders={users:loadUsers,posts:loadPosts,verifications:loadVerifications,reports:loadReports,gifts:loadGifts,finance:loadOrders,wallets:loadWallets,growth:loadGrowthAnalytics};
+
+async function loadDemo(){
+ const [users,posts]=await Promise.all([
+  supabase.from("eow_demo_profiles").select("id",{count:"exact",head:true}),
+  supabase.from("eow_demo_posts").select("id,demo_user_id,content,created_at").order("created_at",{ascending:false}).limit(12)
+ ]);
+ const stats=$("#demoStats");
+ if(users.error||posts.error){$("#demoStatus").textContent="演示数据读取失败："+(users.error?.message||posts.error?.message||"未知错误");$("#demoStatus").classList.add("admin-error");return;}
+ const userCount=users.count??0;
+ const postCount=await countRows("eow_demo_posts");
+ stats.innerHTML=[["虚拟演示账号",userCount],["演示动态总数",postCount],["自动发布频率","每 12 小时 1 条"]].map(([label,value])=>`<div class="admin-stat"><span>${safe(label)}</span><strong>${safe(value)}</strong></div>`).join("");
+ const ids=[...new Set((posts.data||[]).map(p=>p.demo_user_id))];
+ const peopleRes=ids.length?await supabase.from("eow_demo_profiles").select("id,display_name").in("id",ids):{data:[]};
+ const people=Object.fromEntries((peopleRes.data||[]).map(p=>[p.id,p.display_name]));
+ $("#demoPostsBody").innerHTML=(posts.data||[]).map(p=>`<tr><td>${safe(people[p.demo_user_id]||"演示用户")} <span class="admin-pill">演示账号</span></td><td>${safe(p.content)}</td><td>${date(p.created_at)}</td></tr>`).join("")||'<tr><td colspan="3">暂无演示动态</td></tr>';
+ $("#demoStatus").classList.remove("admin-error");$("#demoStatus").textContent="演示数据正常 · 所有演示账号均有明显标记；自动发布任务每 12 小时运行一次。";
+}
+
+const loaders={users:loadUsers,posts:loadPosts,verifications:loadVerifications,reports:loadReports,gifts:loadGifts,finance:loadOrders,wallets:loadWallets,growth:loadGrowthAnalytics,demo:loadDemo};
 async function showUserDetail(id){
  const modal=$("#userDetailModal"),content=$("#userDetailContent");
  modal.hidden=false;content.textContent="正在读取用户资料…";
@@ -152,6 +170,6 @@ async function start(){
   const loader=loaders[btn.dataset.tab];if(loader)await loader();
  }));
  $("#userSearch").addEventListener("input",loadUsers);
- $("#refreshGrowth")?.addEventListener("click",loadGrowthAnalytics);
+ $("#refreshGrowth")?.addEventListener("click",loadGrowthAnalytics);$("#refreshDemo")?.addEventListener("click",loadDemo);$("#generateDemoPosts")?.addEventListener("click",async e=>{const btn=e.currentTarget;btn.disabled=true;$("#demoStatus").classList.remove("admin-error");$("#demoStatus").textContent="正在生成演示动态…";try{const {data,error}=await supabase.rpc("eow_admin_generate_demo_posts",{p_count:3});if(error)throw error;await loadDemo();$("#demoStatus").textContent=`已生成 ${data??3} 条演示动态。`; }catch(err){$("#demoStatus").textContent="生成失败："+(err.message||"未知错误");$("#demoStatus").classList.add("admin-error");}finally{btn.disabled=false;}});
 }
 start().catch(error=>{console.error(error);status.textContent="后台初始化失败："+(error?.message||"未知错误");status.classList.add("admin-error");});
