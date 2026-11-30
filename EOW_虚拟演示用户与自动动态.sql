@@ -1,0 +1,7 @@
+-- EOW 虚拟演示用户与自动动态
+-- 生产数据库已通过 Supabase migration add_transparent_demo_users_and_scheduled_posts 应用。
+-- 数据存放在独立的 eow_demo_profiles / eow_demo_posts 表，不会写入 auth.users、profiles 或真实 posts。
+-- 两张表启用 RLS：公开只读，管理员才可管理；所有 UI 明确标记“演示账号”。
+-- 初始数据：50 个演示账号、30 条演示动态。
+-- Cron：eow-demo-post-every-12-hours，每 12 小时发布 1 条演示动态。
+-- 演示数据不生成点赞、评论、关注、私信、在线状态或增长分析事件。
