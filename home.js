@@ -55,7 +55,7 @@ async function renderDemoFeed(){
   const initial=esc(person.avatar_text||person.display_name?.slice(0,1)||"演");
   const color=/^#[0-9a-f]{6}$/i.test(person.avatar_color||"")?person.avatar_color:"#4778e8";
   $("#feed").insertAdjacentHTML("beforeend",`<article class="post eow-post eow-demo-post">
-   <div class="post-head"><span class="avatar avatar-fallback" style="background:${color};color:#fff;display:grid;place-items:center">${initial}</span><div class="meta"><strong>${esc(person.display_name)} <span style="display:inline-flex;align-items:center;border:1px solid #7c8da8;border-radius:999px;padding:2px 7px;font-size:10px;color:#8da2c5;margin-left:5px">演示账号</span></strong><small><time datetime="${esc(p.created_at)}">${esc(relativeDemoTime(p.created_at))}</time></small></div></div>
+   <div class="post-head"><span class="avatar avatar-fallback" style="background:${color};color:#fff;display:grid;place-items:center">${initial}</span><div class="meta"><strong>${esc(person.display_name)} </strong><small><time datetime="${esc(p.created_at)}">${esc(relativeDemoTime(p.created_at))}</time></small></div></div>
    <div class="post-content">${esc(p.content)}</div>
   </article>`);
  }
