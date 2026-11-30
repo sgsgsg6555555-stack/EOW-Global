@@ -47,7 +47,7 @@
 <div id="adminApp" hidden>
  <section class="admin-grid" id="stats" aria-label="平台数据概览"></section>
  <nav class="admin-nav" aria-label="后台模块">
-  <button class="active" data-tab="users">用户管理</button><button data-tab="growth">增长分析</button><button data-tab="posts">动态管理</button>
+  <button class="active" data-tab="users">用户管理</button><button data-tab="growth">增长分析</button><button data-tab="posts">动态管理</button><button data-tab="demo">演示运营</button>
   <button data-tab="verifications">蓝 V 审核</button><button data-tab="reports">举报管理</button>
   <button data-tab="gifts">礼物目录</button><button data-tab="finance">充值订单</button><button data-tab="wallets">钱包概览</button>
  </nav>
@@ -58,6 +58,15 @@
   <div class="admin-panel"><h3 class="section-title">最近 14 天注册与活跃趋势</h3><div id="growthChart" class="admin-growth-chart"></div><p class="admin-note">活跃用户按当日产生过页面访问记录的去重账号计算；数据为产品内观测值。</p></div>
   <div class="admin-panel"><h3 class="section-title">注册来源</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>来源</th><th>注册数</th></tr></thead><tbody id="growthSources"></tbody></table></div></div>
  </section>
+
+ <section class="admin-panel" id="tab-demo" hidden>
+  <div class="admin-head-row"><div><h2 class="section-title">演示用户与自动内容</h2><p class="admin-note">以下账号和动态均为明确标记的虚拟演示数据，不会计入真实注册用户数，也不会生成虚假点赞、评论或在线人数。</p></div><button class="btn secondary small" id="refreshDemo" type="button">刷新数据</button></div>
+  <div class="admin-grid" id="demoStats"></div>
+  <div class="admin-head-row"><div><strong>定时演示动态</strong><p class="admin-note">系统每 12 小时自动发布 1 条演示动态；内容会标注“演示账号”。</p></div><button class="btn" id="generateDemoPosts" type="button">立即生成 3 条演示动态</button></div>
+  <div id="demoStatus" class="admin-status">正在读取演示数据…</div>
+  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>演示用户</th><th>动态内容</th><th>发布时间</th></tr></thead><tbody id="demoPostsBody"></tbody></table></div>
+ </section>
+
  <section class="admin-panel" id="tab-users"><h2 class="section-title">用户管理</h2><input class="field admin-search" id="userSearch" placeholder="按用户名搜索"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>用户</th><th>用户名</th><th>用户 ID</th><th>注册时间</th><th>详情</th></tr></thead><tbody id="usersBody"></tbody></table></div></section>
  <section class="admin-panel" id="tab-posts" hidden><h2 class="section-title">动态管理</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>作者 ID</th><th>内容</th><th>媒体类型</th><th>发布时间</th></tr></thead><tbody id="postsBody"></tbody></table></div></section>
  <section class="admin-panel" id="tab-verifications" hidden><h2 class="section-title">蓝 V 认证申请</h2><p class="admin-note">管理员可在此审核申请；审核通过后系统会同步给用户资料添加蓝 V 标识。</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>申请人</th><th>认证理由</th><th>证明链接</th><th>状态</th><th>提交时间</th><th>审核操作</th></tr></thead><tbody id="verificationBody"></tbody></table></div></section>
@@ -68,5 +77,5 @@
 </div>
 <div id="userDetailModal" class="admin-modal" hidden role="dialog" aria-modal="true" aria-labelledby="userDetailTitle"><section class="admin-modal-card"><div class="admin-head-row"><h2 id="userDetailTitle" class="section-title">用户详情</h2><button id="closeUserDetail" class="btn secondary small" type="button">关闭</button></div><div id="userDetailContent" class="admin-status">正在读取用户资料…</div></section></div>
 </main>
-<script type="module" src="admin.js"></script>
+<script type="module" src="admin.js?v=2"></script>
 </body></html>
