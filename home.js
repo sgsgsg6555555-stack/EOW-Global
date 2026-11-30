@@ -42,17 +42,44 @@ function editPostImage(file){return new Promise((resolve,reject)=>{
 });}
 $("#postMedia").addEventListener("change",async e=>{const input=e.target,file=input.files[0];editedMedia=null;clearPostNotice();if(!file){$("#mediaName").textContent=mediaHint();return;}if(file.size>30*1024*1024){input.value="";$("#mediaName").textContent=mediaHint();postError(t("文件不能超过 30MB。","Files must be 30 MB or smaller."));return;}if(file.type.startsWith("image/")&&file.type!=="image/gif"){editingMedia=true;$("#publishBtn").disabled=true;try{editedMedia=await editPostImage(file);if(!editedMedia)input.value="";}catch(err){input.value="";postError(err.message);}finally{editingMedia=false;$("#publishBtn").disabled=false;}}$("#mediaName").textContent=input.files[0]?.name||mediaHint();});
 let offset=0;const pageSize=10;let latestPosts=[];
-async function loadFeed(reset=false){if(reset){offset=0;$("#feed").innerHTML="";}$("#feedStatus").textContent=t("正在加载动态…","Loading posts…");
+
+async function renderDemoFeed(){
+ const {data:posts,error}=await supabase.from("eow_demo_posts").select("id,demo_user_id,content,created_at").order("created_at",{ascending:false}).limit(8);
+ if(error){console.warn("演示动态暂不可用：",error);return 0;}
+ if(!posts?.length)return 0;
+ const {data:people,error:peopleError}=await supabase.from("eow_demo_profiles").select("id,username,display_name,bio,avatar_text,avatar_color").in("id",posts.map(p=>p.demo_user_id));
+ if(peopleError){console.warn("演示账号资料暂不可用：",peopleError);return 0;}
+ const profiles=Object.fromEntries((people||[]).map(p=>[p.id,p]));
+ for(const p of posts){
+  const person=profiles[p.demo_user_id];if(!person)continue;
+  const initial=esc(person.avatar_text||person.display_name?.slice(0,1)||"演");
+  const color=/^#[0-9a-f]{6}$/i.test(person.avatar_color||"")?person.avatar_color:"#4778e8";
+  $("#feed").insertAdjacentHTML("beforeend",`<article class="post eow-post eow-demo-post">
+   <div class="post-head"><span class="avatar avatar-fallback" style="background:${color};color:#fff;display:grid;place-items:center">${initial}</span><div class="meta"><strong>${esc(person.display_name)} <span style="display:inline-flex;align-items:center;border:1px solid #7c8da8;border-radius:999px;padding:2px 7px;font-size:10px;color:#8da2c5;margin-left:5px">演示账号</span></strong><small><time datetime="${esc(p.created_at)}">${esc(relativeDemoTime(p.created_at))}</time></small></div></div>
+   <div class="post-content">${esc(p.content)}</div>
+   <div class="admin-note" style="margin-top:12px;color:#8da2c5;font-size:12px">演示内容 · 非真实用户发布，不计入真实互动数据</div>
+  </article>`);
+ }
+ return posts.length;
+}
+function relativeDemoTime(value){
+ const date=new Date(value),minutes=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));
+ if(minutes<1)return "刚刚";if(minutes<60)return minutes+" 分钟前";
+ const hours=Math.floor(minutes/60);if(hours<24)return hours+" 小时前";
+ return Math.floor(hours/24)+" 天前";
+}
+
+async function loadFeed(reset=false){let demoCount=0;if(reset){offset=0;$("#feed").innerHTML="";demoCount=await renderDemoFeed();}$("#feedStatus").textContent=t("正在加载动态…","Loading posts…");
 const {data:posts,error}=await supabase.from("posts").select("*").order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
 if(error){$("#feedStatus").textContent=t("动态读取失败：","Could not load posts: ")+error.message;return;}
 if(reset)latestPosts=[];latestPosts=latestPosts.concat(posts||[]);
-if(!posts?.length&&offset===0){$("#feedStatus").textContent=t("还没有动态，发布第一条动态吧！","No posts yet. Be the first to share something!");$("#loadMore").hidden=true;return;}
+if(!posts?.length&&offset===0){$("#feedStatus").textContent=demoCount?t(`已显示 ${demoCount} 条演示动态；欢迎真实用户发布内容。`,`Showing ${demoCount} demo posts; real members are welcome to share.`):t("还没有动态，发布第一条动态吧！","No posts yet. Be the first to share something!");$("#feedCount").textContent=demoCount?t(`${demoCount} 条演示内容`,`${demoCount} demo posts`):"";$("#loadMore").hidden=true;return;}
 const ids=posts.map(p=>p.user_id);let profiles={};try{profiles=await getProfiles(ids);}catch(e){console.warn(e);}
 const postIds=posts.map(p=>p.id);
 let likes=[],comments=[],saved=[];if(postIds.length){const [l,c,b]=await Promise.all([supabase.from("likes").select("post_id,user_id").in("post_id",postIds),supabase.from("comments").select("*").in("post_id",postIds).order("created_at",{ascending:true}),supabase.from("eow_saved_posts").select("post_id").eq("user_id",shell.user.id).in("post_id",postIds)]);if(!l.error)likes=l.data||[];if(!c.error)comments=c.data||[];if(!b.error)saved=b.data||[];}
 let commenterProfiles={};try{commenterProfiles=await getProfiles(comments.map(c=>c.user_id).filter(id=>!profiles[id]));}catch(e){console.warn("评论者资料读取失败",e);}profiles={...profiles,...commenterProfiles};
 for(const p of posts){const liked=likes.some(l=>l.post_id===p.id&&l.user_id===shell.user.id);const cs=comments.filter(c=>c.post_id===p.id).map(c=>({...c,profile:profiles[c.user_id]}));$("#feed").insertAdjacentHTML("beforeend",postCard(p,profiles[p.user_id],liked,cs,shell.user.id,{likeCount:likes.filter(l=>l.post_id===p.id).length,commentCount:comments.filter(c=>c.post_id===p.id).length,saved:saved.some(x=>x.post_id===p.id)}));const pollHTML=await renderPollCard(p.id,shell.user.id);if(pollHTML)$("#feed [data-post='"+CSS.escape(p.id)+"']")?.insertAdjacentHTML("beforeend",pollHTML);}
-offset+=posts.length;$("#feedStatus").textContent=t(`已显示 ${offset} 条动态`,`Showing ${offset} posts`);$("#feedCount").textContent=t(`${offset} 条`,`${offset} posts`);$("#loadMore").textContent=t("加载更多","Load more");$("#loadMore").hidden=posts.length<pageSize;if(reset)renderTrending(posts);if(typeof applyLanguage==="function")applyLanguage(localStorage.getItem("eow-language")==="en"?"en":"zh");
+offset+=posts.length;$("#feedStatus").textContent=t(`已显示 ${offset} 条真实动态${demoCount?`，另有 ${demoCount} 条演示内容`:""}`,`Showing ${offset} real posts${demoCount?` plus ${demoCount} demo posts`:""}`);$("#feedCount").textContent=t(`${offset+demoCount} 条（含演示）`,`${offset+demoCount} total (incl. demo)`);$("#loadMore").textContent=t("加载更多","Load more");$("#loadMore").hidden=posts.length<pageSize;if(reset)renderTrending(posts);if(typeof applyLanguage==="function")applyLanguage(localStorage.getItem("eow-language")==="en"?"en":"zh");
 }
 $("#postForm").addEventListener("submit",async e=>{e.preventDefault();const text=$("#postText").value.trim();if(editingMedia)return;clearPostNotice();const file=editedMedia||$("#postMedia").files[0];if(!text&&!file){postError(t("请填写动态内容或选择图片/视频。","Write something or choose an image/video."));return;}if(file&&file.size>30*1024*1024){postError(t("文件不能超过 30MB。","Files must be 30 MB or smaller."));return;}
 const btn=$("#publishBtn");btn.disabled=true;btn.textContent=t("正在发布…","Publishing…");try{let mediaUrl=null,mediaType=null;if(file){const path=`${shell.user.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;const {error:upErr}=await supabase.storage.from("posts").upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;mediaUrl=supabase.storage.from("posts").getPublicUrl(path).data.publicUrl;mediaType=file.type.startsWith("video/")?"video":"image";}
