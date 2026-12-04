@@ -47,7 +47,7 @@
 <div id="adminApp" hidden>
  <section class="admin-grid" id="stats" aria-label="平台数据概览"></section>
  <nav class="admin-nav" aria-label="后台模块">
-  <button class="active" data-tab="users">用户管理</button><button data-tab="growth">增长分析</button><button data-tab="posts">动态管理</button><button data-tab="demo">演示运营</button>
+  <button class="active" data-tab="users">用户管理</button><button data-tab="growth">增长分析</button><button data-tab="posts">动态管理</button>
   <button data-tab="verifications">蓝 V 审核</button><button data-tab="reports">举报管理</button>
   <button data-tab="gifts">礼物目录</button><button data-tab="finance">充值订单</button><button data-tab="wallets">钱包概览</button>
  </nav>
@@ -57,14 +57,6 @@
   <div class="admin-grid" id="growthStats"></div>
   <div class="admin-panel"><h3 class="section-title">最近 14 天注册与活跃趋势</h3><div id="growthChart" class="admin-growth-chart"></div><p class="admin-note">活跃用户按当日产生过页面访问记录的去重账号计算；数据为产品内观测值。</p></div>
   <div class="admin-panel"><h3 class="section-title">注册来源</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>来源</th><th>注册数</th></tr></thead><tbody id="growthSources"></tbody></table></div></div>
- </section>
-
- <section class="admin-panel" id="tab-demo" hidden>
-  <div class="admin-head-row"><div><h2 class="section-title">演示用户与自动内容</h2><p class="admin-note">以下为独立的虚拟角色数据，与真实注册用户分开统计。所有内容均标记为演示账号；照片、视频和评论只在演示内容范围内生成。</p></div><button class="btn secondary small" id="refreshDemo" type="button">刷新数据</button></div>
-  <div class="admin-grid" id="demoStats"></div>
-  <div class="admin-head-row"><div><strong>定时演示动态</strong><p class="admin-note">目标：30 个虚拟角色每天各发布至少 3 条内容；分时发布文字、照片、视频，并在演示内容下生成演示评论。</p></div></div>
-  <div id="demoStatus" class="admin-status">正在读取演示数据…</div>
-  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>演示用户</th><th>动态内容</th><th>类型</th><th>发布时间</th></tr></thead><tbody id="demoPostsBody"></tbody></table></div>
  </section>
 
  <section class="admin-panel" id="tab-users"><h2 class="section-title">用户管理</h2><input class="field admin-search" id="userSearch" placeholder="按用户名搜索"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>用户</th><th>用户名</th><th>用户 ID</th><th>注册时间</th><th>详情</th></tr></thead><tbody id="usersBody"></tbody></table></div></section>
