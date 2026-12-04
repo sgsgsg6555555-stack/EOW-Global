@@ -60,11 +60,11 @@
  </section>
 
  <section class="admin-panel" id="tab-demo" hidden>
-  <div class="admin-head-row"><div><h2 class="section-title">演示用户与自动内容</h2><p class="admin-note">以下账号和动态均为明确标记的虚拟演示数据，不会计入真实注册用户数，也不会生成虚假点赞、评论或在线人数。</p></div><button class="btn secondary small" id="refreshDemo" type="button">刷新数据</button></div>
+  <div class="admin-head-row"><div><h2 class="section-title">演示用户与自动内容</h2><p class="admin-note">以下为独立的虚拟角色数据，与真实注册用户分开统计。所有内容均标记为演示账号；照片、视频和评论只在演示内容范围内生成。</p></div><button class="btn secondary small" id="refreshDemo" type="button">刷新数据</button></div>
   <div class="admin-grid" id="demoStats"></div>
-  <div class="admin-head-row"><div><strong>定时演示动态</strong><p class="admin-note">系统每 12 小时自动发布 1 条演示动态；内容会标注“演示账号”。</p></div><button class="btn" id="generateDemoPosts" type="button">立即生成 3 条演示动态</button></div>
+  <div class="admin-head-row"><div><strong>定时演示动态</strong><p class="admin-note">目标：30 个虚拟角色每天各发布至少 3 条内容；分时发布文字、照片、视频，并在演示内容下生成演示评论。</p></div></div>
   <div id="demoStatus" class="admin-status">正在读取演示数据…</div>
-  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>演示用户</th><th>动态内容</th><th>发布时间</th></tr></thead><tbody id="demoPostsBody"></tbody></table></div>
+  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>演示用户</th><th>动态内容</th><th>类型</th><th>发布时间</th></tr></thead><tbody id="demoPostsBody"></tbody></table></div>
  </section>
 
  <section class="admin-panel" id="tab-users"><h2 class="section-title">用户管理</h2><input class="field admin-search" id="userSearch" placeholder="按用户名搜索"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>用户</th><th>用户名</th><th>用户 ID</th><th>注册时间</th><th>详情</th></tr></thead><tbody id="usersBody"></tbody></table></div></section>
