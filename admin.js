@@ -108,28 +108,9 @@ async function loadGrowthAnalytics(){
  box.classList.remove("admin-error");box.textContent="数据已更新 · "+new Date().toLocaleString()+" · 注册来源和活跃记录从功能上线后开始累计。";
 }
 
-async function loadDemo(){
- const dayStart=new Date();dayStart.setUTCHours(0,0,0,0);
- const [users,posts,todayPosts,todayComments]=await Promise.all([
-  supabase.from("eow_demo_profiles").select("id",{count:"exact",head:true}),
-  supabase.from("eow_demo_posts").select("id,demo_user_id,content,content_type,created_at").order("created_at",{ascending:false}).limit(15),
-  supabase.from("eow_demo_posts").select("id,content_type",{count:"exact"}).gte("created_at",dayStart.toISOString()),
-  supabase.from("eow_demo_comments").select("id",{count:"exact",head:true}).gte("created_at",dayStart.toISOString())
- ]);
- const stats=$("#demoStats");
- if(users.error||posts.error||todayPosts.error||todayComments.error){$("#demoStatus").textContent="演示数据读取失败："+(users.error?.message||posts.error?.message||todayPosts.error?.message||todayComments.error?.message||"未知错误");$("#demoStatus").classList.add("admin-error");return;}
- const total=await countRows("eow_demo_posts");
- const byType=(todayPosts.data||[]).reduce((a,p)=>(a[p.content_type||"text"]=(a[p.content_type||"text"]||0)+1,a),{});
- stats.innerHTML=[["虚拟角色",users.count??0],["今日演示内容",todayPosts.count??0],["今日照片 / 视频",(byType.photo||0)+" / "+(byType.video||0)],["今日演示评论",todayComments.count??0],["演示内容总数",total],["自动调度","每 5 分钟检查"]].map(([label,value])=>`<div class="admin-stat"><span>${safe(label)}</span><strong>${safe(value)}</strong></div>`).join("");
- const ids=[...new Set((posts.data||[]).map(p=>p.demo_user_id))];
- const peopleRes=ids.length?await supabase.from("eow_demo_profiles").select("id,display_name").in("id",ids):{data:[]};
- const people=Object.fromEntries((peopleRes.data||[]).map(p=>[p.id,p.display_name]));
- const typeLabel={text:"文字",photo:"照片",video:"视频"};
- $("#demoPostsBody").innerHTML=(posts.data||[]).map(p=>`<tr><td>${safe(people[p.demo_user_id]||"演示用户")} <span class="admin-pill">演示账号</span></td><td>${safe(p.content)}</td><td>${safe(typeLabel[p.content_type]||"文字")}</td><td>${date(p.created_at)}</td></tr>`).join("")||'<tr><td colspan="4">暂无演示动态</td></tr>';
- $("#demoStatus").classList.remove("admin-error");$("#demoStatus").textContent="调度已启用：每天按时段为 30 个虚拟角色安排 3 条演示内容；只在演示内容下生成演示评论，不写入真实用户动态、评论或活跃统计。";
-}
 
-const loaders={users:loadUsers,posts:loadPosts,verifications:loadVerifications,reports:loadReports,gifts:loadGifts,finance:loadOrders,wallets:loadWallets,growth:loadGrowthAnalytics,demo:loadDemo};
+
+const loaders={users:loadUsers,posts:loadPosts,verifications:loadVerifications,reports:loadReports,gifts:loadGifts,finance:loadOrders,wallets:loadWallets,growth:loadGrowthAnalytics};
 async function showUserDetail(id){
  const modal=$("#userDetailModal"),content=$("#userDetailContent");
  modal.hidden=false;content.textContent="正在读取用户资料…";
@@ -174,6 +155,6 @@ async function start(){
   const loader=loaders[btn.dataset.tab];if(loader)await loader();
  }));
  $("#userSearch").addEventListener("input",loadUsers);
- $("#refreshGrowth")?.addEventListener("click",loadGrowthAnalytics);$("#refreshDemo")?.addEventListener("click",loadDemo);
+ $("#refreshGrowth")?.addEventListener("click",loadGrowthAnalytics);
 }
 start().catch(error=>{console.error(error);status.textContent="后台初始化失败："+(error?.message||"未知错误");status.classList.add("admin-error");});
