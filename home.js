@@ -43,6 +43,8 @@ function editPostImage(file){return new Promise((resolve,reject)=>{
 $("#postMedia").addEventListener("change",async e=>{const input=e.target,file=input.files[0];editedMedia=null;clearPostNotice();if(!file){$("#mediaName").textContent=mediaHint();return;}if(file.size>30*1024*1024){input.value="";$("#mediaName").textContent=mediaHint();postError(t("文件不能超过 30MB。","Files must be 30 MB or smaller."));return;}if(file.type.startsWith("image/")&&file.type!=="image/gif"){editingMedia=true;$("#publishBtn").disabled=true;try{editedMedia=await editPostImage(file);if(!editedMedia)input.value="";}catch(err){input.value="";postError(err.message);}finally{editingMedia=false;$("#publishBtn").disabled=false;}}$("#mediaName").textContent=input.files[0]?.name||mediaHint();});
 let offset=0;const pageSize=10;let latestPosts=[];let communityFeedCount=0;
 
+function relativeDemoTime(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return "刚刚";const seconds=Math.max(0,Math.floor((Date.now()-d.getTime())/1000));if(seconds<60)return "刚刚";if(seconds<3600)return Math.floor(seconds/60)+" 分钟前";if(seconds<86400)return Math.floor(seconds/3600)+" 小时前";if(seconds<604800)return Math.floor(seconds/86400)+" 天前";return d.toLocaleDateString("zh-CN");}
+
 async function loadFeed(reset=false){if(reset){offset=0;communityFeedCount=0;$("#feed").innerHTML="";}$("#feedStatus").textContent=t("正在加载动态…","Loading posts…");
 const {data:posts,error}=await supabase.from("posts").select("*").order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
 if(error){$("#feedStatus").textContent=t("动态读取失败：","Could not load posts: ")+error.message;return;}
