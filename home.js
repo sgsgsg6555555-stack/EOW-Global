@@ -58,6 +58,7 @@ offset+=posts.length;$("#feedStatus").textContent=t(`已加载 ${offset} 条动�
 $("#postForm").addEventListener("submit",async e=>{e.preventDefault();const text=$("#postText").value.trim();if(editingMedia)return;clearPostNotice();const file=editedMedia||$("#postMedia").files[0];if(!text&&!file){postError(t("请填写动态内容或选择图片/视频。","Write something or choose an image/video."));return;}if(file&&file.size>30*1024*1024){postError(t("文件不能超过 30MB。","Files must be 30 MB or smaller."));return;}
 const btn=$("#publishBtn");btn.disabled=true;btn.textContent=t("正在发布…","Publishing…");let uploadedPath=null;
 try{let mediaUrl=null,mediaType=null,mediaHash=null;
+if(text){const normalized=text.trim().replace(/\\s+/g," ").toLowerCase();const textDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(normalized));const contentHash=Array.from(new Uint8Array(textDigest),b=>b.toString(16).padStart(2,"0")).join("");const {data:duplicateText,error:textCheckError}=await supabase.from("posts").select("id").eq("user_id",shell.user.id).eq("content_hash",contentHash).limit(1);if(textCheckError)throw textCheckError;if(duplicateText?.length)throw new Error(t("你已经发布过相同内容，请修改后再发布。","You have already posted this text. Please edit it before publishing."));}
 if(file){
  const digest=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());
  mediaHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
