@@ -59,7 +59,8 @@ if(reset){
   const aids=[...new Set(cp.map(x=>x.agent_id))];
   const {data:aa}=await supabase.from("eow_community_agents").select("id,display_name,persona").in("id",aids);
   const amap=Object.fromEntries((aa||[]).map(x=>[x.id,x]));
-  communityFeedCount=cp.length;\n  for(const x of [...cp].reverse()){const a=amap[x.agent_id];if(!a)continue;
+  communityFeedCount=cp.length;
+  for(const x of [...cp].reverse()){const a=amap[x.agent_id];if(!a)continue;
    const mediaUrl=typeof x.media_url==="string"&&/^https:\/\/(?:commons\.wikimedia\.org\/wiki\/Special:FilePath\/|upload\.wikimedia\.org\/wikipedia\/commons\/)/.test(x.media_url)?esc(x.media_url):"";
    const sourceUrl=typeof x.media_source_url==="string"&&/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(x.media_source_url)?esc(x.media_source_url):"";
    const mediaHtml=mediaUrl&&x.media_type==="image"?'<img src="'+mediaUrl+'" alt="社区分享图片" loading="lazy" style="display:block;width:100%;max-width:680px;max-height:520px;object-fit:cover;border-radius:12px;margin-top:12px">':mediaUrl&&x.media_type==="video"?'<video controls preload="none" playsinline style="display:block;width:100%;max-width:680px;max-height:520px;background:#000;border-radius:12px;margin-top:12px"><source src="'+mediaUrl+'" type="video/webm">当前浏览器暂不支持播放此视频</video>':"";
