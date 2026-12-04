@@ -44,20 +44,30 @@ $("#postMedia").addEventListener("change",async e=>{const input=e.target,file=in
 let offset=0;const pageSize=10;let latestPosts=[];
 
 async function renderDemoFeed(){
- const {data:posts,error}=await supabase.from("eow_demo_posts").select("id,demo_user_id,content,created_at").order("created_at",{ascending:false}).limit(8);
+ const {data:posts,error}=await supabase.from("eow_demo_posts").select("id,demo_user_id,content,content_type,media_url,created_at").order("created_at",{ascending:false}).limit(30);
  if(error){console.warn("演示动态暂不可用：",error);return 0;}
  if(!posts?.length)return 0;
+ const postIds=posts.map(p=>p.id);
  const {data:people,error:peopleError}=await supabase.from("eow_demo_profiles").select("id,username,display_name,bio,avatar_text,avatar_color").in("id",posts.map(p=>p.demo_user_id));
  if(peopleError){console.warn("演示账号资料暂不可用：",peopleError);return 0;}
+ const {data:comments}=await supabase.from("eow_demo_comments").select("id,demo_post_id,demo_user_id,content,created_at").in("demo_post_id",postIds).order("created_at",{ascending:true});
+ const commentIds=[...new Set((comments||[]).map(c=>c.demo_user_id))];
+ let commentPeople=[];if(commentIds.length){const r=await supabase.from("eow_demo_profiles").select("id,display_name,avatar_text,avatar_color").in("id",commentIds);commentPeople=r.data||[];}
  const profiles=Object.fromEntries((people||[]).map(p=>[p.id,p]));
+ const commentProfiles=Object.fromEntries(commentPeople.map(p=>[p.id,p]));
+ const commentsByPost={};for(const c of comments||[]){(commentsByPost[c.demo_post_id]??=[]).push(c);}
  for(const p of posts){
   const person=profiles[p.demo_user_id];if(!person)continue;
   const initial=esc(person.avatar_text||person.display_name?.slice(0,1)||"演");
   const color=/^#[0-9a-f]{6}$/i.test(person.avatar_color||"")?person.avatar_color:"#4778e8";
-  $("#feed").insertAdjacentHTML("beforeend",`<article class="post eow-post eow-demo-post">
-   <div class="post-head"><span class="avatar avatar-fallback" style="background:${color};color:#fff;display:grid;place-items:center">${initial}</span><div class="meta"><strong>${esc(person.display_name)} </strong><small><time datetime="${esc(p.created_at)}">${esc(relativeDemoTime(p.created_at))}</time></small></div></div>
-   <div class="post-content">${esc(p.content)}</div>
-  </article>`);
+  const type=p.content_type||"text";
+  const mediaUrl=/^https:\/\/(images\.unsplash\.com|storage\.googleapis\.com)\//.test(p.media_url||"")?esc(p.media_url):"";
+  let mediaHtml="";
+  if(mediaUrl&&type==="photo")mediaHtml='<img class="eow-demo-media" src="'+mediaUrl+'" alt="演示账号分享的照片" loading="lazy" style="display:block;max-width:100%;max-height:420px;border-radius:12px;margin-top:12px">';
+  if(mediaUrl&&type==="video")mediaHtml='<video class="eow-demo-media" controls preload="metadata" style="display:block;width:100%;max-height:420px;border-radius:12px;margin-top:12px"><source src="'+mediaUrl+'" type="video/mp4"></video>';
+  const badge='<span class="eow-demo-label" style="display:inline-flex;margin-left:8px;padding:2px 7px;border:1px solid #7993b8;border-radius:999px;font-size:11px;color:#8eadd8">演示账号</span>';
+  const commentHtml=(commentsByPost[p.id]||[]).map(c=>{const cp=commentProfiles[c.demo_user_id];return cp?'<div class="eow-demo-comment" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(120,150,190,.08);font-size:13px"><strong>'+esc(cp.display_name)+'</strong><span style="margin-left:6px;color:#8eadd8;font-size:10px">演示账号</span><div>'+esc(c.content)+'</div></div>':"";}).join("");
+  $("#feed").insertAdjacentHTML("beforeend",'<article class="post eow-post eow-demo-post"><div class="post-head"><span class="avatar avatar-fallback" style="background:'+color+';color:#fff;display:grid;place-items:center">'+initial+'</span><div class="meta"><strong>'+esc(person.display_name)+'</strong>'+badge+'<small><time datetime="'+esc(p.created_at)+'">'+esc(relativeDemoTime(p.created_at))+'</time></small></div></div><div class="post-content">'+esc(p.content)+'</div>'+mediaHtml+(commentHtml?'<div class="eow-demo-comments" style="margin-top:12px"><strong style="font-size:12px;color:#8eadd8">评论</strong>'+commentHtml+'</div>':"")+'</article>');
  }
  return posts.length;
 }
