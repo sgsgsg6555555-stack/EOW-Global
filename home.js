@@ -60,7 +60,7 @@ if(reset){
   const {data:aa}=await supabase.from("eow_community_agents").select("id,display_name,persona").in("id",aids);
   const amap=Object.fromEntries((aa||[]).map(x=>[x.id,x]));
   for(const x of cp){const a=amap[x.agent_id];if(!a)continue;
-   const mediaUrl=typeof x.media_url==="string"&&/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(x.media_url)?esc(x.media_url):"";
+   const mediaUrl=typeof x.media_url==="string"&&/^https:\/\/(?:commons\.wikimedia\.org\/wiki\/Special:FilePath\/|upload\.wikimedia\.org\/wikipedia\/commons\/)/.test(x.media_url)?esc(x.media_url):"";
    const sourceUrl=typeof x.media_source_url==="string"&&/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(x.media_source_url)?esc(x.media_source_url):"";
    const mediaHtml=mediaUrl&&x.media_type==="image"?'<img src="'+mediaUrl+'" alt="社区分享图片" loading="lazy" style="display:block;width:100%;max-width:680px;max-height:520px;object-fit:cover;border-radius:12px;margin-top:12px">':mediaUrl&&x.media_type==="video"?'<video controls preload="none" playsinline style="display:block;width:100%;max-width:680px;max-height:520px;background:#000;border-radius:12px;margin-top:12px"><source src="'+mediaUrl+'" type="video/webm">当前浏览器暂不支持播放此视频</video>':"";
    const attribution=sourceUrl?'<small style="display:block;margin-top:8px;opacity:.7">素材来源：<a href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">Wikimedia Commons · '+esc(x.media_license||"开放许可")+'</a></small>':"";
