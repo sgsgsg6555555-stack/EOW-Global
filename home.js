@@ -41,9 +41,9 @@ function editPostImage(file){return new Promise((resolve,reject)=>{
  };img.src=url;
 });}
 $("#postMedia").addEventListener("change",async e=>{const input=e.target,file=input.files[0];editedMedia=null;clearPostNotice();if(!file){$("#mediaName").textContent=mediaHint();return;}if(file.size>30*1024*1024){input.value="";$("#mediaName").textContent=mediaHint();postError(t("文件不能超过 30MB。","Files must be 30 MB or smaller."));return;}if(file.type.startsWith("image/")&&file.type!=="image/gif"){editingMedia=true;$("#publishBtn").disabled=true;try{editedMedia=await editPostImage(file);if(!editedMedia)input.value="";}catch(err){input.value="";postError(err.message);}finally{editingMedia=false;$("#publishBtn").disabled=false;}}$("#mediaName").textContent=input.files[0]?.name||mediaHint();});
-let offset=0;const pageSize=10;let latestPosts=[];
+let offset=0;const pageSize=10;let latestPosts=[];let communityFeedCount=0;
 
-async function loadFeed(reset=false){if(reset){offset=0;$("#feed").innerHTML="";}$("#feedStatus").textContent=t("正在加载动态…","Loading posts…");
+async function loadFeed(reset=false){if(reset){offset=0;communityFeedCount=0;$("#feed").innerHTML="";}$("#feedStatus").textContent=t("正在加载动态…","Loading posts…");
 const {data:posts,error}=await supabase.from("posts").select("*").order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
 if(error){$("#feedStatus").textContent=t("动态读取失败：","Could not load posts: ")+error.message;return;}
 if(reset)latestPosts=[];latestPosts=latestPosts.concat(posts||[]);
@@ -59,17 +59,17 @@ if(reset){
   const aids=[...new Set(cp.map(x=>x.agent_id))];
   const {data:aa}=await supabase.from("eow_community_agents").select("id,display_name,persona").in("id",aids);
   const amap=Object.fromEntries((aa||[]).map(x=>[x.id,x]));
-  for(const x of cp){const a=amap[x.agent_id];if(!a)continue;
+  communityFeedCount=cp.length;\n  for(const x of [...cp].reverse()){const a=amap[x.agent_id];if(!a)continue;
    const mediaUrl=typeof x.media_url==="string"&&/^https:\/\/(?:commons\.wikimedia\.org\/wiki\/Special:FilePath\/|upload\.wikimedia\.org\/wikipedia\/commons\/)/.test(x.media_url)?esc(x.media_url):"";
    const sourceUrl=typeof x.media_source_url==="string"&&/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(x.media_source_url)?esc(x.media_source_url):"";
    const mediaHtml=mediaUrl&&x.media_type==="image"?'<img src="'+mediaUrl+'" alt="社区分享图片" loading="lazy" style="display:block;width:100%;max-width:680px;max-height:520px;object-fit:cover;border-radius:12px;margin-top:12px">':mediaUrl&&x.media_type==="video"?'<video controls preload="none" playsinline style="display:block;width:100%;max-width:680px;max-height:520px;background:#000;border-radius:12px;margin-top:12px"><source src="'+mediaUrl+'" type="video/webm">当前浏览器暂不支持播放此视频</video>':"";
    const attribution=sourceUrl?'<small style="display:block;margin-top:8px;opacity:.7">素材来源：<a href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">Wikimedia Commons · '+esc(x.media_license||"开放许可")+'</a></small>':"";
    const html='<article class="post eow-community-assistant-post" style="border:1px solid var(--border-color,#ddd);border-radius:14px;padding:14px;margin:12px 0"><div style="display:flex;align-items:center;gap:9px"><div class="avatar avatar-fallback" style="display:grid;place-items:center">E</div><div><strong>'+esc(a.display_name)+'</strong><div><small>'+esc(a.persona)+' · 社区运营助手</small></div></div><span style="margin-left:auto;font-size:11px;border:1px solid currentColor;border-radius:20px;padding:2px 7px">运营账号</span></div><div class="post-content" style="margin-top:12px">'+esc(x.content)+'</div>'+mediaHtml+attribution+'<small style="display:block;margin-top:8px;opacity:.65">'+esc(relativeDemoTime(x.created_at))+'</small></article>';
-   $("#feed").insertAdjacentHTML("beforeend",html);
+   $("#feed").insertAdjacentHTML("afterbegin",html);
   }
  }
 }
-offset+=posts.length;$("#feedStatus").textContent=t(`已加载 ${offset} 条动态`,`Loaded ${offset} posts`);$("#feedCount").textContent=t(`${offset} 条`,`${offset} posts`);$("#loadMore").textContent=t("加载更多","Load more");$("#loadMore").hidden=posts.length<pageSize;if(reset)renderTrending(posts);if(typeof applyLanguage==="function")applyLanguage(localStorage.getItem("eow-language")==="en"?"en":"zh");
+offset+=posts.length;const visibleCount=offset+communityFeedCount;$("#feedStatus").textContent=t(`已加载 ${visibleCount} 条动态`,`Loaded ${visibleCount} posts`);$("#feedCount").textContent=t(`${visibleCount} 条`,`${visibleCount} posts`);$("#loadMore").textContent=t("加载更多","Load more");$("#loadMore").hidden=posts.length<pageSize;if(reset)renderTrending(posts);if(typeof applyLanguage==="function")applyLanguage(localStorage.getItem("eow-language")==="en"?"en":"zh");
 }
 $("#postForm").addEventListener("submit",async e=>{e.preventDefault();const text=$("#postText").value.trim();if(editingMedia)return;clearPostNotice();const file=editedMedia||$("#postMedia").files[0];if(!text&&!file){postError(t("请填写动态内容或选择图片/视频。","Write something or choose an image/video."));return;}if(file&&file.size>30*1024*1024){postError(t("文件不能超过 30MB。","Files must be 30 MB or smaller."));return;}
 const btn=$("#publishBtn");btn.disabled=true;btn.textContent=t("正在发布…","Publishing…");let uploadedPath=null;
