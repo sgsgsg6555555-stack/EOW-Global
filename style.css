@@ -444,3 +444,15 @@ body:not(.eow-feed-page) .eow-post-actions .saved{color:#2563eb;background:#e8f0
 .eow-post-dialog h3{margin:0 0 10px;font-size:18px}.eow-post-dialog p{color:#a9bddb;line-height:1.6}.eow-post-dialog textarea.field{display:block;min-height:130px;margin:14px 0;background:#101f3a;border-color:#29466f;color:#e8f0ff}
 .eow-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}.eow-post-dialog .btn.danger{background:#9f3653;color:white}.eow-dialog-error{color:#ff9aa9!important;font-size:13px;margin:8px 0}
 @media(max-width:520px){.eow-feed-page .post-owner-actions{gap:4px}.eow-feed-page .post-manage-btn{padding:6px 7px;font-size:11px}.eow-feed-page .post-head{flex-wrap:wrap}}
+
+/* Keep virtual community publications aligned with the EOW dark feed theme. */
+.eow-feed-page .eow-community-assistant-post{
+  background:linear-gradient(155deg,#0d1b35,#09162d)!important;
+  border:1px solid #1d3152!important;
+  color:#eaf1ff!important;
+  box-shadow:0 12px 30px #0003!important;
+}
+.eow-feed-page .eow-community-assistant-post strong,
+.eow-feed-page .eow-community-assistant-post .post-content{color:#eaf1ff!important}
+.eow-feed-page .eow-community-assistant-post small{color:#91a4c3!important}
+.eow-feed-page .eow-community-assistant-post a{color:#dce8fa}
